@@ -4,6 +4,14 @@ declare(strict_types=1);
 
 use setasign\SetaPDF\Signer\Module\Cumulo\Client;
 use setasign\SetaPDF\Signer\Module\Cumulo\Module;
+use setasign\SetaPDF2\Core\Document;
+use setasign\SetaPDF2\Core\Writer\StringWriter;
+use setasign\SetaPDF2\Core\Writer\TempFileWriter;
+use setasign\SetaPDF2\Signer\DocumentSecurityStore;
+use setasign\SetaPDF2\Signer\PemHelper;
+use setasign\SetaPDF2\Signer\Signer;
+use setasign\SetaPDF2\Signer\ValidationRelatedInfo\Collector;
+use setasign\SetaPDF2\Signer\X509\Collection;
 
 ini_set('display_errors', '1');
 ini_set('display_startup_errors', '1');
@@ -11,7 +19,6 @@ error_reporting(E_ALL);
 
 require_once(__DIR__ . '/../vendor/autoload.php');
 
-session_start();
 
 if (!file_exists('settings.php')) {
     echo 'The settings.php file is missing. See settings.php.dist for an example.';
@@ -19,6 +26,7 @@ if (!file_exists('settings.php')) {
 }
 
 $settings = require 'settings.php';
+session_start();
 
 $fileToSign = __DIR__ . '/assets/Laboratory-Report.pdf';
 
@@ -45,7 +53,12 @@ if (!isset($_POST['certificateId'], $_POST['otp'])) {
     $certificateInfos = $client->listCertificates();
     echo '<pre>' . json_encode($certificateInfos, JSON_PRETTY_PRINT) . '</pre>';
 
-    $id = ($_POST['certificateId'] ?? $certificateInfos[1]['id']);
+    if (count($certificateInfos) === 0) {
+        echo 'Missing certificates!';
+        die();
+    }
+
+    $id = ($_POST['certificateId'] ?? $certificateInfos[0]['id']);
     echo '<table>'
         . '<tr><td>'
         . '<iframe src="assets/Laboratory-Report.pdf" style="width: 500px; height: 500px;"></iframe>'
@@ -78,20 +91,20 @@ try {
     $module->setSigningAlgorithm($_POST['algorithm']);
 
     // create a writer instance
-    $writer = new SetaPDF_Core_Writer_String();
-    $tmpWriter = new SetaPDF_Core_Writer_TempFile();
+    $writer = new StringWriter();
+    $tmpWriter = new TempFileWriter();
     // create the document instance
-    $document = SetaPDF_Core_Document::loadByFilename($fileToSign, $tmpWriter);
+    $document = Document::loadByFilename($fileToSign, $tmpWriter);
 
     // create the signer instance
-    $signer = new SetaPDF_Signer($document);
+    $signer = new Signer($document);
     $signer->setAllowSignatureContentLengthChange(false);
     $signer->setSignatureContentLength(26000);
 
-    $chainCertificates = SetaPDF_Signer_Pem::extract($client->getCertificateSigningChain($_POST['certificateId']));
+    $chainCertificates = PemHelper::extract($client->getCertificateSigningChain($_POST['certificateId']));
 //    var_dump('<pre>');
 //    /**
-//     * @var SetaPDF_Signer_X509_Certificate $chainCertificate
+//     * @var setasign\SetaPDF2\Signer\X509\Certificate $chainCertificate
 //     */
 //    foreach ($chainCertificates as $chainCertificate) {
 //        var_dump($chainCertificate->getSubjectName(), $chainCertificate->getIssuerName(), '<hr/>');
@@ -108,13 +121,13 @@ try {
     $signer->sign($module);
 
 
-    $document = \SetaPDF_Core_Document::loadByFilename($tmpWriter->getPath(), $writer);
+    $document = Document::loadByFilename($tmpWriter->getPath(), $writer);
 
-    // Create a collection of trusted certificats:
-    $trustedCertificates = new SetaPDF_Signer_X509_Collection($chainCertificates);
+    // Create a collection of trusted certificates:
+    $trustedCertificates = new Collection($chainCertificates);
 
     // Create a collector instance
-    $collector = new SetaPDF_Signer_ValidationRelatedInfo_Collector($trustedCertificates);
+    $collector = new Collector($trustedCertificates);
 
     try {
         // Collect revocation information for this field
@@ -122,13 +135,14 @@ try {
     } catch (Throwable $e) {
         // Debug process for resolving verification related information
         echo '<h1>Error on collecting the ValidationRelatedInfo</h1><pre>';
+        echo '<p>' . $e . '</p>';
         foreach ($collector->getLogger()->getLogs() as $log) {
             echo str_repeat(' ', $log->getDepth() * 4) . $log . "\n";
         }
         die();
     }
 
-    $dss = new SetaPDF_Signer_DocumentSecurityStore($document);
+    $dss = new DocumentSecurityStore($document);
     $dss->addValidationRelatedInfoByFieldName(
         $fieldName,
         $vriData->getCrls(),

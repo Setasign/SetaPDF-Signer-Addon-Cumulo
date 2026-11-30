@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 use setasign\SetaPDF\Signer\Module\Cumulo\Client;
 use setasign\SetaPDF\Signer\Module\Cumulo\Module;
+use setasign\SetaPDF2\Core\Document;
+use setasign\SetaPDF2\Core\Writer\StringWriter;
+use setasign\SetaPDF2\Signer\Signer;
 
 ini_set('display_errors', '1');
 ini_set('display_startup_errors', '1');
@@ -11,14 +14,13 @@ error_reporting(E_ALL);
 
 require_once(__DIR__ . '/../vendor/autoload.php');
 
-session_start();
-
 if (!file_exists('settings.php')) {
     echo 'The settings.php file is missing. See settings.php.dist for an example.';
     die();
 }
 
 $settings = require 'settings.php';
+session_start();
 
 $fileToSign = __DIR__ . '/assets/Laboratory-Report.pdf';
 
@@ -43,7 +45,12 @@ if (!isset($_POST['certificateId'], $_POST['otp'])) {
     $certificateInfos = $client->listCertificates();
     echo '<pre>' . json_encode($certificateInfos, JSON_PRETTY_PRINT) . '</pre>';
 
-    $id = ($_POST['certificateId'] ?? $certificateInfos[1]['id']);
+    if (count($certificateInfos) === 0) {
+        echo 'Missing certificates!';
+        die();
+    }
+
+    $id = ($_POST['certificateId'] ?? $certificateInfos[0]['id']);
     echo '<table>'
         . '<tr><td>'
         . '<iframe src="assets/Laboratory-Report.pdf" style="width: 500px; height: 500px;"></iframe>'
@@ -76,12 +83,12 @@ try {
     $module->setSigningAlgorithm($_POST['algorithm']);
 
     // create a writer instance
-    $writer = new SetaPDF_Core_Writer_String();
+    $writer = new StringWriter();
     // create the document instance
-    $document = SetaPDF_Core_Document::loadByFilename($fileToSign, $writer);
+    $document = Document::loadByFilename($fileToSign, $writer);
 
     // create the signer instance
-    $signer = new SetaPDF_Signer($document);
+    $signer = new Signer($document);
     $signer->setReason('Testing Cumulo!');
     $signer->sign($module);
 

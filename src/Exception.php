@@ -9,9 +9,9 @@ declare(strict_types=1);
 
 namespace setasign\SetaPDF\Signer\Module\Cumulo;
 
-use SetaPDF_Signer_Exception;
+use setasign\SetaPDF2\Signer\Exception as SignerException;
 
-class Exception extends SetaPDF_Signer_Exception
+class Exception extends SignerException
 {
 
 }

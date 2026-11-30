@@ -10,13 +10,13 @@ declare(strict_types=1);
 namespace setasign\SetaPDF\Signer\Module\Cumulo;
 
 use InvalidArgumentException;
-use SetaPDF_Core_Reader_FilePath;
-use SetaPDF_Signer_Asn1_Element as Asn1Element;
-use SetaPDF_Signer_Digest as Digest;
-use SetaPDF_Signer_Signature_DictionaryInterface as DictionaryInterface;
-use SetaPDF_Signer_Signature_DocumentInterface as DocumentInterface;
-use SetaPDF_Signer_Signature_Module_ModuleInterface as ModuleInterface;
-use SetaPDF_Signer_Signature_Module_PadesProxyTrait as PadesProxyTrait;
+use setasign\SetaPDF2\Core\Reader\FilePath;
+use setasign\SetaPDF2\Signer\Asn1\Element as Asn1Element;
+use setasign\SetaPDF2\Signer\Digest;
+use setasign\SetaPDF2\Signer\Signature\Module\DictionaryInterface;
+use setasign\SetaPDF2\Signer\Signature\Module\DocumentInterface;
+use setasign\SetaPDF2\Signer\Signature\Module\ModuleInterface;
+use setasign\SetaPDF2\Signer\Signature\Module\PadesProxyTrait;
 
 class Module implements ModuleInterface, DictionaryInterface, DocumentInterface
 {
@@ -120,7 +120,7 @@ class Module implements ModuleInterface, DictionaryInterface, DocumentInterface
         return $padesModule->getCertificate();
     }
 
-    public function createSignature(SetaPDF_Core_Reader_FilePath $tmpPath)
+    public function createSignature(FilePath $tmpPath)
     {
         // ensure certificate
         $certificate = $this->getCertificate();

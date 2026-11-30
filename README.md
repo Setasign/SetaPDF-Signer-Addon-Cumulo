@@ -20,7 +20,7 @@ for the requests. So you'll need an implementation of these. We recommend using 
     }
 ```
 
-Additionally to request an access token you'll need an oauth2 implementation such
+Additionally, to request an access token you'll need an oauth2 implementation such
 as [league/oauth2-client](https://github.com/thephpleague/oauth2-client).
 
 Sample code for this can be found in "[examples/generate-token.php](examples/generate-token.php)".
