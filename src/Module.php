@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 /**
- * @copyright Copyright (c) 2022 Setasign GmbH & Co. KG (https://www.setasign.com)
+ * @copyright Copyright (c) 2026 Setasign GmbH & Co. KG (https://www.setasign.com)
  * @license   http://opensource.org/licenses/mit-license The MIT License
  */
 
@@ -99,7 +99,7 @@ class Module implements ModuleInterface, DictionaryInterface, DocumentInterface
     }
 
     /**
-     * Set a Signing Activation Data (SAD) token obtained in an earlier authorise request.
+     * Set a Signing Activation Data (SAD) token obtained in an earlier authorize request.
      *
      * @see Client::authorize()
      * @param string $sad
